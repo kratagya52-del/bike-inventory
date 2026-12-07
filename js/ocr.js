@@ -92,8 +92,15 @@
       var w = await getWorker();
       var result = await w.recognize(canvas);
       var text = (result && result.data && result.data.text) ? result.data.text.trim() : '';
-      out.value = text;
-      setStatus(text ? 'Done. Please check the text below.' : 'No text could be read. Try a closer, sharper photo.', !text);
+            out.value = text;
+      var filled = (text && window.OcrFill) ? window.OcrFill.run(text) : [];
+      if (!text) {
+        setStatus('No text could be read. Try a closer, sharper photo.', true);
+      } else if (filled.length) {
+        setStatus('Filled: ' + filled.join(', ') + '. Please check every field before saving.');
+      } else {
+        setStatus('Text was read, but no fields could be filled safely. Please type them manually.', true);
+      }
     } catch (e) {
       setStatus('Could not read the text. Please try again.', true);
     } finally {
