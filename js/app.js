@@ -414,7 +414,36 @@
     window.scrollTo(0, 0);
   }
 
-  // ----- start -----
+    // ----- CSV Export -----
+  function exportCSV() {
+    var headers = ['Part Number', 'MRP', 'Quantity', 'Part Name', 'Manufacturer', 'MFG Date', 'Added'];
+
+    var rows = state.items.map(function (it) {
+      return [it.partNumber, it.mrp, it.quantity, it.partName, it.mfg, it.mfgDate, it.date];
+    });
+
+    function escapeCSV(value) {
+      var s = String(value == null ? '' : value);
+      return '"' + s.replace(/"/g, '""') + '"';
+    }
+
+    var csv = '\uFEFF' + [headers].concat(rows)
+      .map(function (row) {
+        return row.map(escapeCSV).join(',');
+      }).join('\r\n');
+
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'bike-inventory-' + new Date().toISOString().slice(0, 10) + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  on('exportBtn', 'click', exportCSV);
   on('unlockBtn', 'click', unlock);
   on('pinInput', 'keydown', function (e) { if (e.key === 'Enter') unlock(); });
   on('lockBtn', 'click', function () { lock(''); });
