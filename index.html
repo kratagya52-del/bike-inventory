@@ -3,70 +3,99 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Connection Test</title>
+<title>Backend Test</title>
 <style>
   body { background:#000; color:#fff; font-family:system-ui,sans-serif; margin:0; padding:16px; }
-  h1 { color:#ff7a00; font-size:20px; margin-top:0; }
-  p { color:#bbb; font-size:14px; }
-  input { width:100%; box-sizing:border-box; padding:12px; font-size:16px; border-radius:8px;
-          border:1px solid #444; background:#111; color:#fff; }
-  button { width:100%; padding:14px; margin-top:12px; font-size:16px; border:0; border-radius:8px;
+  h1 { color:#ff7a00; font-size:20px; margin:0 0 8px; }
+  label { display:block; color:#bbb; font-size:13px; margin-top:10px; }
+  input { width:100%; box-sizing:border-box; padding:11px; font-size:16px; border-radius:8px;
+          border:1px solid #444; background:#111; color:#fff; margin-top:4px; }
+  button { width:100%; padding:13px; margin-top:10px; font-size:16px; border:0; border-radius:8px;
            background:#ff7a00; color:#000; font-weight:700; }
+  button.alt { background:#333; color:#fff; }
   pre { white-space:pre-wrap; word-break:break-word; background:#111; border:1px solid #333;
-        padding:12px; border-radius:8px; margin-top:16px; font-size:13px; }
+        padding:12px; border-radius:8px; margin-top:14px; font-size:13px; }
   .ok { color:#4cd964; } .bad { color:#ff5a4d; }
 </style>
 </head>
 <body>
-  <h1>Connection Test</h1>
-  <p>Paste your Apps Script Web app URL (ends with /exec):</p>
-  <input id="url" type="url" placeholder="https://script.google.com/macros/s/.../exec">
-  <button id="pingBtn">1. Test connection (ping)</button>
-  <button id="writeBtn">2. Test write to Google Sheet</button>
+  <h1>Backend Test (Step 2)</h1>
+
+  <label>Apps Script URL (ends with /exec)</label>
+  <input id="url" type="url">
+  <label>PIN</label>
+  <input id="pin" type="password" autocomplete="off">
+  <button class="alt" id="checkBtn">Check PIN</button>
+
+  <label>Part Number</label><input id="partNumber">
+  <label>MRP</label><input id="mrp" inputmode="decimal">
+  <label>Quantity</label><input id="quantity">
+  <label>Part Name (optional)</label><input id="partName">
+  <label>MFG (optional)</label><input id="mfg">
+  <label>MFG Date (optional)</label><input id="mfgDate">
+
+  <button id="saveBtn">Save to Google Sheet</button>
+  <button class="alt" id="resendBtn">Re-send LAST request (must NOT add again)</button>
+  <button class="alt" id="listBtn">Load inventory</button>
   <pre id="out">Results will appear here.</pre>
 
 <script>
-  var urlBox = document.getElementById('url');
-  var out = document.getElementById('out');
-  try { urlBox.value = localStorage.getItem('gasUrl') || ''; } catch (e) {}
+  var $ = function (id) { return document.getElementById(id); };
+  var lastPayload = null;
+  try { $('url').value = localStorage.getItem('gasUrl') || ''; $('pin').value = localStorage.getItem('pin') || ''; } catch (e) {}
 
-  function show(cls, text) { out.className = cls; out.textContent = text; }
-
-  async function call(action) {
-    var url = urlBox.value.trim();
-    if (url.indexOf('https://script.google.com/') !== 0 || url.slice(-5) !== '/exec') {
-      show('bad', 'The URL must start with https://script.google.com/ and end with /exec');
-      return;
-    }
-    try { localStorage.setItem('gasUrl', url); } catch (e) {}
-    show('', 'Working...');
-    var started = Date.now();
-    try {
-      var res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: action, text: 'test from ' + navigator.userAgent.slice(0, 60) })
-      });
-      var raw = await res.text();
-      var ms = Date.now() - started;
-      var data;
-      try { data = JSON.parse(raw); } catch (e) {
-        show('bad', 'Got a reply, but it was not JSON (HTTP ' + res.status + ', ' + ms + ' ms).\n\n' +
-          'First 200 characters:\n' + raw.slice(0, 200) + '\n\n' +
-          'Likely cause: the deployment access is not set to "Anyone", or the URL is wrong.');
-        return;
-      }
-      show(data.ok ? 'ok' : 'bad',
-        (data.ok ? 'SUCCESS' : 'SERVER ERROR') + ' (' + ms + ' ms)\n\n' + JSON.stringify(data, null, 2));
-    } catch (err) {
-      show('bad', 'FAILED: ' + err.message + '\n\n' +
-        'Likely causes: no internet, a wrong or incomplete URL, or the deployment access ' +
-        'is not set to "Anyone".');
-    }
+  function show(cls, text) { $('out').className = cls; $('out').textContent = text; }
+  function newId() {
+    return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'r' + Date.now() + Math.random().toString(16).slice(2);
   }
 
-  document.getElementById('pingBtn').addEventListener('click', function () { call('ping'); });
-  document.getElementById('writeBtn').addEventListener('click', function () { call('write'); });
+  async function send(payload) {
+    var url = $('url').value.trim();
+    if (url.indexOf('https://script.google.com/') !== 0 || url.slice(-5) !== '/exec') {
+      show('bad', 'The URL must start with https://script.google.com/ and end with /exec'); return;
+    }
+    try { localStorage.setItem('gasUrl', url); localStorage.setItem('pin', $('pin').value); } catch (e) {}
+    show('', 'Working...');
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, 30000);
+    var t0 = Date.now();
+    try {
+      var res = await fetch(url, {
+        method: 'POST', signal: ctrl.signal,
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      var raw = await res.text();
+      var data;
+      try { data = JSON.parse(raw); } catch (e) {
+        show('bad', 'Reply was not JSON (HTTP ' + res.status + '). First 200 characters:\n' + raw.slice(0, 200)); return;
+      }
+      var text = (data.ok ? 'OK' : 'ERROR') + ' [' + data.code + '] (' + (Date.now() - t0) + ' ms)\n' + data.message;
+      if (data.data && data.data.items) {
+        text += '\n\nTotal rows: ' + data.data.count + '\nLast 5:\n' + JSON.stringify(data.data.items.slice(-5), null, 1);
+      } else if (data.data) {
+        text += '\n\n' + JSON.stringify(data.data, null, 1);
+      }
+      show(data.ok ? 'ok' : 'bad', text);
+    } catch (err) {
+      show('bad', 'FAILED: ' + (err.name === 'AbortError' ? 'timed out after 30 s' : err.message));
+    } finally { clearTimeout(timer); }
+  }
+
+  $('checkBtn').onclick = function () { send({ action: 'check', pin: $('pin').value }); };
+  $('listBtn').onclick = function () { send({ action: 'list', pin: $('pin').value }); };
+  $('saveBtn').onclick = function () {
+    lastPayload = {
+      action: 'add', pin: $('pin').value, requestId: newId(),
+      partNumber: $('partNumber').value, mrp: $('mrp').value, quantity: $('quantity').value,
+      partName: $('partName').value, mfg: $('mfg').value, mfgDate: $('mfgDate').value
+    };
+    send(lastPayload);
+  };
+  $('resendBtn').onclick = function () {
+    if (!lastPayload) { show('bad', 'Nothing to re-send yet. Tap Save first.'); return; }
+    send(lastPayload);
+  };
 </script>
 </body>
 </html>
