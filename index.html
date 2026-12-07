@@ -52,6 +52,22 @@
       <h2 class="form-title">Add a part</h2>
       <p class="muted small">Fields marked * are required. Nothing is guessed: type exactly what is printed on the packet.</p>
 
+      <div class="scan-box">
+        <h3 class="scan-title">Scan the packet</h3>
+        <p class="muted small">Take a clear, well-lit photo of the packet label, with the text flat and filling the frame. The photo stays on your phone and is never uploaded.</p>
+        <div class="scan-actions">
+          <button id="takePhotoBtn" type="button" class="btn accent">Take Photo</button>
+          <button id="galleryBtn" type="button" class="btn">Choose from Gallery</button>
+        </div>
+        <input id="camInput" class="file-hidden" type="file" accept="image/*" capture="environment">
+        <input id="galleryInput" class="file-hidden" type="file" accept="image/*">
+        <div id="scanPreview" class="scan-preview hidden">
+          <img id="scanImg" alt="Photo of the part packet">
+          <div><button id="scanClearBtn" type="button" class="btn small ghost scan-clear">Remove photo</button></div>
+        </div>
+        <p id="scanInfo" class="scan-info" role="status"></p>
+      </div>
+
       <div id="addResult" class="result" role="status"></div>
 
       <div class="field">
@@ -101,6 +117,7 @@
 </section>
 
 <script src="js/config.js"></script>
+<script src="js/scan.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
