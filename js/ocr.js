@@ -27,7 +27,7 @@
   var label = document.createElement('div');
   label.className = 'muted small';
   label.style.margin = '10px 0 4px';
-  label.textContent = 'Text found in the photo (only for checking, nothing is filled in yet):';
+  label.textContent = 'Text found in the photo (for checking):';
 
   var out = document.createElement('textarea');
   out.readOnly = true;
