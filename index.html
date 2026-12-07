@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connection Test</title>
+<style>
+  body { background:#000; color:#fff; font-family:system-ui,sans-serif; margin:0; padding:16px; }
+  h1 { color:#ff7a00; font-size:20px; margin-top:0; }
+  p { color:#bbb; font-size:14px; }
+  input { width:100%; box-sizing:border-box; padding:12px; font-size:16px; border-radius:8px;
+          border:1px solid #444; background:#111; color:#fff; }
+  button { width:100%; padding:14px; margin-top:12px; font-size:16px; border:0; border-radius:8px;
+           background:#ff7a00; color:#000; font-weight:700; }
+  pre { white-space:pre-wrap; word-break:break-word; background:#111; border:1px solid #333;
+        padding:12px; border-radius:8px; margin-top:16px; font-size:13px; }
+  .ok { color:#4cd964; } .bad { color:#ff5a4d; }
+</style>
+</head>
+<body>
+  <h1>Connection Test</h1>
+  <p>Paste your Apps Script Web app URL (ends with /exec):</p>
+  <input id="url" type="url" placeholder="https://script.google.com/macros/s/.../exec">
+  <button id="pingBtn">1. Test connection (ping)</button>
+  <button id="writeBtn">2. Test write to Google Sheet</button>
+  <pre id="out">Results will appear here.</pre>
+
+<script>
+  var urlBox = document.getElementById('url');
+  var out = document.getElementById('out');
+  try { urlBox.value = localStorage.getItem('gasUrl') || ''; } catch (e) {}
+
+  function show(cls, text) { out.className = cls; out.textContent = text; }
+
+  async function call(action) {
+    var url = urlBox.value.trim();
+    if (url.indexOf('https://script.google.com/') !== 0 || url.slice(-5) !== '/exec') {
+      show('bad', 'The URL must start with https://script.google.com/ and end with /exec');
+      return;
+    }
+    try { localStorage.setItem('gasUrl', url); } catch (e) {}
+    show('', 'Working...');
+    var started = Date.now();
+    try {
+      var res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: action, text: 'test from ' + navigator.userAgent.slice(0, 60) })
+      });
+      var raw = await res.text();
+      var ms = Date.now() - started;
+      var data;
+      try { data = JSON.parse(raw); } catch (e) {
+        show('bad', 'Got a reply, but it was not JSON (HTTP ' + res.status + ', ' + ms + ' ms).\n\n' +
+          'First 200 characters:\n' + raw.slice(0, 200) + '\n\n' +
+          'Likely cause: the deployment access is not set to "Anyone", or the URL is wrong.');
+        return;
+      }
+      show(data.ok ? 'ok' : 'bad',
+        (data.ok ? 'SUCCESS' : 'SERVER ERROR') + ' (' + ms + ' ms)\n\n' + JSON.stringify(data, null, 2));
+    } catch (err) {
+      show('bad', 'FAILED: ' + err.message + '\n\n' +
+        'Likely causes: no internet, a wrong or incomplete URL, or the deployment access ' +
+        'is not set to "Anyone".');
+    }
+  }
+
+  document.getElementById('pingBtn').addEventListener('click', function () { call('ping'); });
+  document.getElementById('writeBtn').addEventListener('click', function () { call('write'); });
+</script>
+</body>
+</html>
