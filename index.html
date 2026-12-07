@@ -26,7 +26,10 @@
 <section id="appScreen" class="screen hidden">
   <header class="topbar">
     <div class="brand">Bike Parts <span>Inventory</span></div>
-    <button id="lockBtn" class="btn small ghost">Lock</button>
+    <div class="top-actions">
+      <button id="addBtn" class="btn small accent">+ Add Part</button>
+      <button id="lockBtn" class="btn small ghost">Lock</button>
+    </div>
   </header>
   <main class="container">
     <div id="banner" class="banner hidden" role="alert"></div>
@@ -36,6 +39,64 @@
     </div>
     <p id="statusLine" class="muted small"></p>
     <div id="list" class="grid"></div>
+  </main>
+</section>
+
+<section id="addScreen" class="screen hidden">
+  <header class="topbar">
+    <button id="backBtn" class="btn small ghost">← Back</button>
+    <div class="brand">Add <span>Part</span></div>
+  </header>
+  <main class="container">
+    <div class="form-card">
+      <h2 class="form-title">Add a part</h2>
+      <p class="muted small">Fields marked * are required. Nothing is guessed: type exactly what is printed on the packet.</p>
+
+      <div id="addResult" class="result" role="status"></div>
+
+      <div class="field">
+        <label for="fPartNumber">Part Number <span class="req">*</span></label>
+        <input id="fPartNumber" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="60" placeholder="e.g. 00123-A">
+        <div class="hint">Saved exactly as typed, so leading zeros and hyphens are kept.</div>
+        <div id="errPartNumber" class="err"></div>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label for="fMrp">MRP (₹) <span class="req">*</span></label>
+          <input id="fMrp" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 150 or 149.50">
+          <div id="errMrp" class="err"></div>
+        </div>
+        <div class="field">
+          <label for="fQuantity">Quantity <span class="req">*</span></label>
+          <input id="fQuantity" type="text" inputmode="numeric" autocomplete="off" placeholder="e.g. 12">
+          <div id="errQuantity" class="err"></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="fPartName">Part Name <span class="opt">(optional)</span></label>
+        <input id="fPartName" type="text" autocomplete="off" maxlength="100" placeholder="e.g. Oil Seal">
+        <div id="errPartName" class="err"></div>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label for="fMfg">Manufacturer <span class="opt">(optional)</span></label>
+          <input id="fMfg" type="text" autocomplete="off" maxlength="100" placeholder="e.g. Honda">
+          <div id="errMfg" class="err"></div>
+        </div>
+        <div class="field">
+          <label for="fMfgDate">MFG Date <span class="opt">(optional)</span></label>
+          <input id="fMfgDate" type="text" autocomplete="off" maxlength="30" placeholder="e.g. 03/2024">
+          <div id="errMfgDate" class="err"></div>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button id="saveBtn" class="btn primary">Save to Google Sheet</button>
+      </div>
+    </div>
   </main>
 </section>
 
