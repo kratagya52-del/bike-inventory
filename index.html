@@ -69,6 +69,24 @@
           <div><button id="scanClearBtn" type="button" class="btn small ghost scan-clear">Remove photo</button></div>
         </div>
         <p id="scanInfo" class="scan-info" role="status"></p>
+             <div id="ocrBox" class="ocr-box hidden">
+       <div class="ocr-opts">
+         <label for="ocrLayout">Layout</label>
+         <select id="ocrLayout">
+           <option value="auto">Auto (recommended)</option>
+           <option value="sparse">Scattered text</option>
+           <option value="block">Single block</option>
+         </select>
+       </div>
+       <div id="ocrStatus" class="ocr-status" role="status"></div>
+       <div id="ocrBar" class="ocr-bar"><div id="ocrBarFill"></div></div>
+       <div id="ocrResult" class="ocr-result hidden">
+         <h4>Text found in the photo</h4>
+         <p class="ocr-note">Lines in orange have low confidence. Fields are not filled yet in this step.</p>
+         <div id="ocrLines"></div>
+         <button id="ocrCopyBtn" type="button" class="btn small ghost">Copy text</button>
+       </div>
+     </div>
       </div>
 
       <div id="addResult" class="result" role="status"></div>
